@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "tsc --noEmit",
+    "test": "node --test answer-checks.test.ts",
+    "spike:local": "node driver.ts",
+    "spike:model": "node driver.ts --model"
   },
   "keywords": [],
   "type": "module",

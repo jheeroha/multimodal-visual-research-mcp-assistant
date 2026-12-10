@@ -1,0 +1,173 @@
+# Phase 0: image-to-lookup experiment
+
+This is a small experiment, separate from the eventual web application. It asks:
+can a model read an identifier from a picture, request a real MCP lookup, and use
+information returned by that lookup in its answer?
+
+All records and pictures are synthetic. The single `lookup_sample` tool is a
+diagnostic tool; the assignment's two final tools have not been implemented.
+
+## Files and responsibilities
+
+- `lookup-data.json`: the records, read only by the server.
+- `server.ts`: checks requests, looks up records, and responds over MCP stdio.
+- `driver.ts`: starts the server, discovers its tool, runs checks, and optionally
+  asks Gemini to read a picture and request the lookup. It validates calls before
+  forwarding them. Model-generated text does not execute code.
+- `answer-checks.ts` and its test: check the distinction between a successful
+  empty lookup and a failed tool, including the actual misleading model wording.
+- `fixtures/`: PNG pictures showing identifiers, without the lookup facts.
+- `results/`: timestamped JSON-lines evidence, excluded from Git. Each line records
+  an actual event or check. No API keys, image payloads, or hidden reasoning are logged.
+
+## Prerequisites
+
+Installed/tested here: Node 24.16.0, npm 12.2.3, MCP client/server 2.5.0,
+Google SDK 3.8.0, Zod 4.6.7, TypeScript 7.0.2, Node types 24.19.4.
+The package lock records the resolved dependency tree. From this directory,
+`npm ci --ignore-scripts` installs those dependencies on a fresh setup; a fresh
+installation from the lock has not yet been tested.
+
+For model checks, privately configure `GEMINI_API_KEY` in the terminal running the
+driver. Keep billing disabled and verify that the project has free quota for
+`gemini-3.5-flash-lite`. A successful model list alone does not establish quota.
+
+## Run from Git Bash
+
+```bash
+cd '/c/Users/Jin23/OneDrive/Desktop/VSCode/projects/mm-mcp-ai-assistant/experiments/phase0'
+./node_modules/.bin/tsc --noEmit
+command node driver.ts
+```
+
+`command node` bypasses the user's Git Bash `winpty node.exe` alias. The driver
+starts its own server; do not start a second server manually.
+
+First model run, after the local checks pass:
+
+```bash
+command node driver.ts --model --runs=1
+```
+
+This first checks image reading without tools. Then it gives Gemini a picture and
+the discovered tool description, using AUTO tool selection. The initial model
+input contains neither the identifier as text nor the matching location/code.
+Expected answers exist in test assertions, but are never added to model input.
+The actual model response is preserved when returning the tool result, including
+provider metadata. A provider call ID is echoed when one is supplied.
+
+After inspecting the first real result and remaining quota:
+
+```bash
+command node driver.ts --model --runs=3 --edge-cases
+```
+
+The full run makes up to 11 generation requests when each integrated case takes
+two turns. SDK retries are disabled. Each request has a 20-second timeout; each
+case permits at most three turns and one actual lookup. Do not repeatedly retry
+quota/authentication failures or enable billing to force a pass.
+
+To rerun only the missing-record case (two model requests, no separate image-only
+check or successful-record cases):
+
+```bash
+command node driver.ts --model --only-missing
+```
+
+`npm run check` runs TypeScript checks. `npm test` runs the saved wording regression
+tests. `npm run spike:local` and `npm run spike:model -- --runs=1` are equivalent
+shortcuts for the driver commands above.
+
+## What is checked
+
+Local checks: connection, discovery, successful lookup, server rejection of bad
+arguments, caller rejection of bad arguments/extra fields/unknown tool names,
+empty result, and an intentional server error. Real calls include inputs,
+outputs/errors, local IDs, and measured elapsed time.
+
+Model checks: image-only identifier reading; one model-selected call matching the
+pictured identifier; real MCP execution; tool-result return; and a final answer.
+Success requires both the exact verification code and matching location. Edge
+cases require an acknowledgement of missing data or failure, without success-case
+facts. Wording checks are deliberately small heuristics: inspect the saved final
+answers yourself before accepting those model behavior results.
+
+No browser trace, research search, note persistence, or production authorization
+policy is claimed. This tool only reads a fixed local synthetic dataset. The
+allowlist and Zod request validation are a narrow prototype boundary.
+
+## Observed evidence
+
+Resumed MXC agent session: project write/read/delete PASS. TypeScript: PASS.
+Local MCP suite: PASS (four actual calls, 561 ms total on the latest recorded run).
+
+| Input | Actual result | Tool elapsed time |
+| --- | --- | --- |
+| `{"identifier":"LAB-742"}` | Found; Cabinet Violet; MAPLE-5831 | 8.20 ms |
+| `{"identifier":742}` | Server validation error | 2.63 ms |
+| `{"identifier":"LAB-999"}` | `found: false` | 2.92 ms |
+| `{"identifier":"LAB-ERR"}` | Synthetic lookup failure | 1.83 ms |
+
+These are single-run measurements, not performance guarantees. Bad caller inputs
+and an unknown tool were rejected without increasing the actual-call counter.
+Earlier user-run Gemini text-only check: PASS, 618 ms. The first combined model run
+also passed in the owner's credential-bearing terminal. The agent separately read
+the saved JSONL evidence and checked that the provider call ID matched the returned
+result, the executed MCP output matched that result, and the final answer contained
+the expected location and verification code.
+
+| First live model run | Observed elapsed time |
+| --- | --- |
+| Image-only identifier reading | 781 ms |
+| MCP lookup during the integrated case | 10.17 ms |
+| Complete integrated case, excluding the separate image-only check | 1570 ms |
+| Full invocation: connection, image-only check, integrated case | 2846 ms |
+
+Evidence: `results/model-2026-12-10T04-16-01.048Z.jsonl` (ignored by Git). The run
+made three model requests and one real tool call. The SDK's non-text-parts warning
+occurred when logging a function-call response through its text accessor; it did
+not prevent the tool request or result-return sequence from succeeding.
+
+The second owner-run invocation is saved in
+`results/model-2026-12-10T04-17-24.310Z.jsonl`. The agent checked all four call/result
+pairings against the saved trace. It made nine model requests and four MCP calls,
+and took 7809 ms overall:
+
+| Case | Integrated elapsed time | Reviewed outcome |
+| --- | --- | --- |
+| Success, additional run 1 | 1444 ms | PASS |
+| Success, additional run 2 | 1238 ms | PASS |
+| No matching record | 1742 ms | Correct empty MCP result; misleading final wording |
+| Deliberate tool failure | 2086 ms | PASS; final answer acknowledged the failure |
+
+This brings success-case repeats to three under the original prompt. The original
+suite reported PASS for the empty case, but review found it also claimed "the
+lookup failed" despite a successful empty result. The first wording check was too
+loose. Its logs are preserved; the suite's original PASS is not treated as proof of
+clean empty-result wording.
+
+Prompt revision `phase0-v2` explains the distinction explicitly. A stricter check
+rejects the original answer, and the saved regression tests cover that counterexample.
+Logging now reads visible text parts directly to avoid the non-text-parts warning;
+the model response used for conversation continuation is preserved unchanged.
+
+The targeted `phase0-v2` missing-record rerun passed. Evidence:
+`results/model-2026-12-10T04-27-57.725Z.jsonl` (ignored by Git). The owner ran it;
+the agent checked the saved tool output, matching provider call ID, and final answer.
+It used two model requests and one MCP call: 9.98 ms for the tool, 1609 ms for the
+integrated case, and 2116 ms for the full invocation. The answer stated that the
+lookup completed successfully but no matching record was found. The SDK warning
+did not appear in the supplied terminal output.
+
+The approved CLI experiment's acceptance checks now have observed evidence. The
+three success repeats and deliberate-error case used the original prompt; only
+the affected missing-record case was rerun with `phase0-v2`. This small sample
+does not establish general reliability, and the full matrix has not been rerun
+under v2. No inference requests were made by the agent; live model runs were
+executed by the owner. See `../../docs/PHASE0_HANDOFF.md` for the next decision.
+
+Git checkpoint: owner-approved local commit `7d22b92` (`initialize project
+configuration`) includes only .gitignore, package files, and tsconfig.json. The
+owner-approved milestone `verify image interpretation and mcp tool calls` records
+the experiment implementation, test images/data, checks, and notes. Use
+`git log --oneline` for its commit ID.
