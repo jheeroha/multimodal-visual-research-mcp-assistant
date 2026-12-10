@@ -1,0 +1,12 @@
+# Local credentials and environment configuration
+.env
+.env.*
+!.env.example
+
+# Installed dependencies and generated output
+node_modules/
+dist/
+coverage/
+
+# Local experiment output
+experiments/phase0/results/
