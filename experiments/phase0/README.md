@@ -4,8 +4,9 @@ This is a small experiment, separate from the eventual web application. It asks:
 can a model read an identifier from a picture, request a real MCP lookup, and use
 information returned by that lookup in its answer?
 
-All records and pictures are synthetic. The single `lookup_sample` tool is a
-diagnostic tool; the assignment's two final tools have not been implemented.
+The original picture/lookup records are synthetic. `lookup_sample` remains a
+diagnostic tool. The server now also exposes real `search_papers` functionality;
+see the December 11 paper-search checkpoint below. Persistent notes are not built.
 
 ## Files and responsibilities
 
@@ -24,6 +25,8 @@ diagnostic tool; the assignment's two final tools have not been implemented.
 
 Installed/tested here: Node 24.16.0, npm 12.2.3, MCP client/server 2.5.0,
 Google SDK 3.8.0, Zod 4.6.7, TypeScript 7.0.2, Node types 24.19.4.
+The real search additionally uses fast-xml-parser 5.12.1, installed with lifecycle
+scripts disabled and an exact version recorded in package.json and the lock.
 The package lock records the resolved dependency tree. From this directory,
 `npm ci --ignore-scripts` installs those dependencies on a fresh setup; a fresh
 installation from the lock has not yet been tested.
@@ -92,14 +95,15 @@ cases require an acknowledgement of missing data or failure, without success-cas
 facts. Wording checks are deliberately small heuristics: inspect the saved final
 answers yourself before accepting those model behavior results.
 
-No browser trace, research search, note persistence, or production authorization
-policy is claimed. This tool only reads a fixed local synthetic dataset. The
-allowlist and Zod request validation are a narrow prototype boundary.
+The image experiment claims no browser trace, note persistence, or production
+authorization policy. Its model can request only the synthetic lookup: the new
+paper search is deliberately filtered out of that old experiment's model tool list.
+The allowlist and Zod request validation are a narrow prototype boundary.
 
 ## Observed evidence
 
 Resumed MXC agent session: project write/read/delete PASS. TypeScript: PASS.
-Local MCP suite: PASS (four actual calls, 561 ms total on the latest recorded run).
+Local MCP suite: PASS (four actual calls, 561 ms total on the original recorded run).
 
 | Input | Actual result | Tool elapsed time |
 | --- | --- | --- |
@@ -171,3 +175,59 @@ configuration`) includes only .gitignore, package files, and tsconfig.json. The
 owner-approved milestone `verify image interpretation and mcp tool calls` records
 the experiment implementation, test images/data, checks, and notes. Use
 `git log --oneline` for its commit ID.
+
+## December 11 checkpoint: real paper search
+
+`arxiv.ts` requests paper metadata and abstracts from the fixed HTTPS arXiv API
+endpoint, reads a bounded XML response, validates fields, and normalizes source
+links. `paper-tool.ts` exposes this operation as `search_papers` on the same MCP
+server. `search-check.ts` starts that server and makes actual stdio MCP calls.
+
+```bash
+npm run check
+npm test
+npm run search:live
+```
+
+The live command needs approved internet access but no API key. It makes two small
+searches: `all:attention` (up to three papers) and a random made-up expression
+(expected empty). It also verifies invalid arguments are rejected before execution.
+Actual inputs, results/errors, call IDs, and timings are saved in the ignored
+`results/search-*.jsonl` file. Commands stop before testing if they cannot create
+their evidence file. A file path alone does not prove a run passed: inspect its
+final suite event.
+
+Defaults: 3 results, maximum 5; trimmed query length 3-200; 10-second fetch/body
+timeout; 512 KiB maximum response; no automatic retries or redirects. Calls are
+serialized and starts are spaced by at least 3 seconds within this server process.
+Run only one live-search server/check at a time: arXiv's limit applies across your
+machines/processes as a whole. At most five requests may be pending per instance.
+
+An empty successful search returns `papers: []` with no MCP error. Timeouts,
+unavailable services, HTTP failures/rate limits, malformed data, and arXiv query
+errors return `isError: true` with a stable error code and readable message. Source
+text remains data; no returned links, commands, or document entities are executed.
+We do not download PDFs or claim to have reviewed full papers.
+
+Observed live evidence: `results/search-2026-12-12T03-48-40.286Z.jsonl` (December 11
+local time). Invalid input was rejected in 9 ms; three actual papers returned in
+2156 ms; a genuine empty search returned in 1015 ms. Total suite time: 3789 ms.
+The call timings include any rate-limit waiting. Sources returned included:
+
+- [Visual Attention Network](https://arxiv.org/abs/2202.09741v5)
+- [Beyond Self-attention: External Attention using Two Linear Layers for Visual Tasks](https://arxiv.org/abs/2105.02358v2)
+- [Grounded Text-to-Image Synthesis with Attention Refocusing](https://arxiv.org/abs/2306.05427v2)
+
+Automated tests use explicitly synthetic Atom responses. They test normal/empty
+responses, error entries inside HTTP 200, malformed/oversized/entity-bearing XML,
+input bounds, fixed host/redirect policy, rate limits, timeout, queue spacing and
+recovery, and actual in-memory MCP messages preserving validation/errors/empty
+success. These controlled failures are not observations of a real arXiv outage.
+
+No Gemini calls were made for this checkpoint. Model-selected paper search remains
+unverified; the earlier model-selected synthetic lookup is still a separate result.
+Next: persistent research notes, then connecting both final tools to the model/UI.
+
+Official references: [API manual](https://info.arxiv.org/help/api/user-manual.html),
+[usage limits](https://info.arxiv.org/help/api/tou.html), and the
+[XML parser project](https://github.com/NaturalIntelligence/fast-xml-parser).

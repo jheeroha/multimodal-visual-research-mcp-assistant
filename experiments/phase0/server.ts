@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
+import { registerPaperSearch } from './paper-tool.ts';
 
 // Load and validate our synthetic test records.
 const recordSchema = z.object({
@@ -17,8 +18,8 @@ const records = z.record(z.string(), recordSchema).parse(
 
 serveStdio(() => {
   const server = new McpServer({
-    name: 'phase0-synthetic-lookup',
-    version: '0.1.0',
+    name: 'research-tools-prototype',
+    version: '0.2.0',
   });
 
   server.registerTool(
@@ -49,7 +50,8 @@ serveStdio(() => {
     },
   );
 
+  registerPaperSearch(server);
   return server;
 });
 
-console.error('Synthetic lookup server started');
+console.error('Research prototype MCP server started (synthetic lookup and live paper search)');

@@ -11,15 +11,21 @@ import { checkMissingRecordAnswer } from './answer-checks.ts';
 
 const modelMode = process.argv.includes('--model');
 const resultsDirectory = new URL('./results/', import.meta.url);
-mkdirSync(resultsDirectory, { recursive: true });
 const logPath = new URL(
   `${modelMode ? 'model' : 'local'}-${new Date().toISOString().replaceAll(':', '-')}.jsonl`,
   resultsDirectory,
 );
+try {
+  mkdirSync(resultsDirectory, { recursive: true });
+  appendFileSync(logPath, '', { flag: 'wx' });
+} catch {
+  console.error('STOP: cannot create the local evidence file. Check project write access or run with an approved execution path.');
+  process.exit(1);
+}
 function emit(event: Record<string, unknown>): void {
   const line = JSON.stringify(event);
-  console.log(line);
   appendFileSync(logPath, line + '\n');
+  console.log(line);
 }
 
 const identifierSchema = z.object({
@@ -239,13 +245,14 @@ const started = performance.now();
 try {
   await client.connect(transport, { timeout: 10000 });
   const { tools } = await client.listTools({}, { timeout: 5000 });
-  assert.deepEqual(tools.map((tool) => tool.name), ['lookup_sample']);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ['lookup_sample', 'search_papers']);
   assert.equal(tools[0]?.inputSchema.type, 'object');
   emit({ event: 'tools_discovered', tools });
   console.log('PASS: MCP connection and tool discovery');
 
   if (modelMode) {
-    await modelChecks(tools.map((tool) => {
+    // Keep the original picture/lookup experiment focused on its synthetic tool.
+    await modelChecks(tools.filter((tool) => tool.name === 'lookup_sample').map((tool) => {
       const { $schema, ...parametersJsonSchema } = tool.inputSchema;
       return { name: tool.name, description: tool.description, parametersJsonSchema };
     }));
@@ -270,5 +277,5 @@ try {
 } finally {
   await client.close();
   await transport.close();
-  console.log(`Evidence saved to ${fileURLToPath(logPath)}`);
+  console.log(`Evidence file: ${fileURLToPath(logPath)}`);
 }
