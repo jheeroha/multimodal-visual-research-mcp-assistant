@@ -231,3 +231,64 @@ Next: persistent research notes, then connecting both final tools to the model/U
 Official references: [API manual](https://info.arxiv.org/help/api/user-manual.html),
 [usage limits](https://info.arxiv.org/help/api/tou.html), and the
 [XML parser project](https://github.com/NaturalIntelligence/fast-xml-parser).
+
+## Phase 1A: persistent research notes
+
+`save_research_note` is the second useful MCP tool. `notes.ts` validates notes,
+enforces exact host approvals, and saves to a file using Node's built-in SQLite
+module. `note-tool.ts` exposes it through MCP. No new dependency is needed on the
+verified Node 24.16.0 runtime. See [the milestone handoff](../../docs/PHASE1A_HANDOFF.md).
+
+Run `npm run check`, `npm test`, and `npm run spike:local` from this directory.
+The tests use synthetic notes in newly created OS temporary directories, clean
+them up, and never use personal or production databases. They include actual MCP
+calls, independent SQL reads, a new-process retry, overlapping process retries,
+invalid input, denied approval, corrupt/unavailable/locked storage, and recovery.
+
+The original stdio server registers the tool with an empty approval registry and
+no database path, so all valid write requests receive `NOT_AUTHORIZED` without
+opening storage. Successful saves are exercised through real in-memory MCP
+connections with explicit test-host grants. Gemini still receives only the
+original `lookup_sample` declaration. User confirmation and model-selected saves
+are deferred to host integration; a tool description is not an authorization gate.
+
+A future trusted host configures the tool as follows (illustrative integration,
+not an implemented browser approval flow):
+
+```typescript
+const approvals = new NoteApprovals();
+registerResearchNotes(server, { databasePath: trustedDatabasePath, approvals });
+// Only after the user explicitly approves this exact note through a trusted flow:
+approvals.approve(validatedNote);
+// The MCP caller can now submit that same note and requestId.
+// approvals.revoke(validatedNote.requestId) removes permission for further calls.
+```
+
+Input: UUID `requestId`, title (1-200 characters), body (1-10,000), optional
+`sourceUrls` (up to five HTTPS links, each at most 2048 characters, no credentials).
+Text is trimmed; unknown fields are rejected. Links are stored as references,
+never fetched or certified as supporting the note. Paths and approvals are trusted
+host configuration, absent from tool arguments. No approval/revocation MCP tool exists.
+
+Success returns `{ saved: true, created, note: { id, requestId, title, body,
+sourceUrls, createdAt } }` only after SQL commits. Retrying the same request ID
+and normalized content returns the existing ID with `created: false`; changed
+content with an already-used ID yields `REQUEST_ID_CONFLICT` without overwriting.
+A different ID intentionally creates another note, even for identical content.
+Preserve the ID across uncertain outcomes. The host should generate and retain it.
+
+Approval is checked on every call, including retries. Grants bind all validated
+fields and last only for the current registry/session or until revoked. An image,
+paper, model argument, or guessed request ID cannot create permission. After a
+restart, the host must obtain approval again. SQLite deduplication survives restarts.
+Full host/user authorization remains unverified until that flow exists.
+
+SQLite calls are synchronous and bounded by a one-second lock wait; this fits the
+small local application, not a high-throughput service. Every save closes its
+connection. A unique SQL constraint and transaction protect retry decisions across
+connections. Storage failures return a sanitized `STORAGE_FAILED` MCP error.
+Power-loss/disk-full recovery and platform-wide durability are not established by
+close/reopen tests. SQLite files/sidecars are ignored; use an explicitly configured
+local path outside synchronized folders for real user notes.
+
+Reference: [Node SQLite documentation](https://nodejs.org/download/release/latest-v24.x/docs/api/sqlite.html).

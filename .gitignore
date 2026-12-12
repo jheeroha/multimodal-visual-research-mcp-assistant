@@ -10,3 +10,9 @@ coverage/
 
 # Local experiment output
 experiments/phase0/results/
+
+# Local research notes and SQLite sidecar files
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

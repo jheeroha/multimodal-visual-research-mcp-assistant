@@ -245,7 +245,7 @@ const started = performance.now();
 try {
   await client.connect(transport, { timeout: 10000 });
   const { tools } = await client.listTools({}, { timeout: 5000 });
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), ['lookup_sample', 'search_papers']);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ['lookup_sample', 'save_research_note', 'search_papers']);
   assert.equal(tools[0]?.inputSchema.type, 'object');
   emit({ event: 'tools_discovered', tools });
   console.log('PASS: MCP connection and tool discovery');

@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { registerPaperSearch } from './paper-tool.ts';
+import { registerResearchNotes } from './note-tool.ts';
 
 // Load and validate our synthetic test records.
 const recordSchema = z.object({
@@ -51,7 +52,10 @@ serveStdio(() => {
   );
 
   registerPaperSearch(server);
+  // No trusted host approval channel exists in this original experiment.
+  // Discoverable, but writes remain denied until host integration supplies grants.
+  registerResearchNotes(server);
   return server;
 });
 
-console.error('Research prototype MCP server started (synthetic lookup and live paper search)');
+console.error('Research prototype MCP server started (lookup, paper search, approval-gated notes)');
