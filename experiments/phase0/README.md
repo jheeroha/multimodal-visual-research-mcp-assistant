@@ -6,7 +6,12 @@ information returned by that lookup in its answer?
 
 The original picture/lookup records are synthetic. `lookup_sample` remains a
 diagnostic tool. The server now also exposes real `search_papers` functionality;
-see the December 11 paper-search checkpoint below. Persistent notes are not built.
+see the December 11 paper-search checkpoint below. Persistent notes and the bounded
+production agent are implemented in this directory; their later checkpoint
+sections distinguish deterministic verification from pending live acceptance.
+See the [root README](../../README.md) for current entry points and the
+[organization proposal](../../docs/REPOSITORY_ORGANIZATION.md) for the planned
+separation between production code and this original experiment.
 
 ## Files and responsibilities
 
@@ -292,3 +297,99 @@ close/reopen tests. SQLite files/sidecars are ignored; use an explicitly configu
 local path outside synchronized folders for real user notes.
 
 Reference: [Node SQLite documentation](https://nodejs.org/download/release/latest-v24.x/docs/api/sqlite.html).
+
+## Phase 1B: production agent workflow
+
+`research-agent.ts` connects a real MCP client and server over the official SDK's
+in-memory transport. It discovers exactly `search_papers` and `save_research_note`;
+the original stdio/image/lookup experiment remains separate. `gemini.ts` supplies
+the existing Gemini model through generateContent with AUTO tool selection.
+
+The agent asks the model, handles at most one requested tool per response, returns
+the actual MCP result with the provider call ID, and asks again. It preserves the
+original model content (including provider signatures) in history. Trace callbacks
+contain visible responses, tool requests/results, call IDs, approval events and
+timing; private model thoughts and image bytes are not emitted.
+
+For notes, a model call becomes `approval_required` with a host-generated proposal
+ID and an exact validated note. Nothing is written. Trusted code must explicitly
+call `confirm(proposalId, displayedNote)` or `reject(proposalId)`. Confirmation
+checks the snapshot against private pending state, temporarily grants that exact
+note to the private server registry, calls MCP, revokes the grant, and returns the
+real result to the model. The model cannot call confirm/approve. User prose claiming
+approval is not a host confirmation event. Request IDs originate in the host and
+are supplied to the model, preserving the database retry contract.
+
+```typescript
+const agent = await createResearchAgent({ databasePath, generate, emit: sendEvent });
+const result = await agent.run({ question, image });
+// A future UI displays result.note if status is approval_required.
+// Only its explicit confirmation event may call:
+const continued = await agent.confirm(proposalId, exactDisplayedNote);
+// For an uncertain save outcome, trusted host code can retry unchanged content:
+const retryResult = await agent.retrySave(proposalId, exactDisplayedNote);
+await agent.close();
+```
+
+The instance stays in the backend. A browser must not construct its own approval
+registry or send an `authorized` tool argument. Session ownership, origin/CSRF
+checks, and safe rendering of note/source text belong to the future HTTP layer;
+this milestone does not create that layer or an authentication system.
+
+Approval-delivery alternatives considered: passing grants through model arguments
+would not be trustworthy; a separate stdio process would need a private grant
+channel or files; in-process MCP needs neither while preserving protocol discovery,
+validation and calls. It is not an OS isolation boundary against arbitrary host
+code. Shared private memory is the selected small local architecture.
+
+Defaults: six model turns, four total tool requests (including invalid ones and
+save proposals), 90 seconds of active model/tool wait time, 20 seconds per model
+request and per MCP call, no provider retries, 1536 output tokens per model turn.
+Confirmation waiting does not consume the active time budget. Trusted retries use
+the same call/time budgets and do not ask the model again. Parallel tool requests
+are rejected before execution. Model/API failures stop the loop; tool failures
+return actual errors to the model. SQLite's synchronous lock wait can briefly block
+the event loop; the timing budget is not a hard OS deadline. One instance accepts
+one conversation and rejects concurrent run/confirmation operations.
+
+Images: canonical base64, PNG/JPEG signature matched to MIME, at most 3 MiB decoded.
+Signature validation does not fully decode or certify an image; Gemini still may
+reject malformed content. Question limit: 10,000 trimmed characters.
+
+```bash
+npm run check
+npm test
+npm run spike:local
+# In your terminal with GEMINI_API_KEY set privately:
+npm run agent:live
+npm run spike:model -- --runs=3 --edge-cases
+```
+
+`agent:live` uses a fresh temporary directory and synthetic notes, reads SQL
+independently, and deletes only that directory afterward. Evidence is appended to a
+new ignored `results/agent-*.jsonl` file. It checks image reading without tools,
+model-selected live arXiv search, note proposal/confirmation/rejection/retry, and
+model handling of controlled empty/error/injection service responses. These
+controlled service fixtures are explicitly labeled and are not live arXiv outages.
+Only synthetic test-host confirmations are automated; this does not implement or
+claim browser/user confirmation. Live citation checks connect titles/URLs to
+records; review the saved summaries against the abstracts before claiming semantic
+grounding. Repeated/noncompliant model behavior and limits are checked separately
+with deterministic scripted providers, not inferred from a small live sample.
+
+The second command reruns all original Phase 0 v2 cases: image-only reading, three
+success repetitions, missing record and intentional failure. Existing evidence
+files are preserved. Missing credentials stop before model requests. A saved file
+does not establish PASS; inspect the final suite event.
+
+Phase 1B live acceptance now covers all seven production cases across two owner
+runs: `agent-2026-12-12T21-40-35.767Z.jsonl` passed core cases and then stopped on
+actual Gemini HTTP 429; `agent-2026-12-12T21-43-27.040Z.jsonl` passed the remaining
+empty/error/untrusted-content cases after cooldown. The first failure is preserved.
+Use `npm run agent:live -- --only=empty_search,search_failure,untrusted_content`
+for a targeted continuation; selected runs identify skipped/completed cases and
+never claim an uninterrupted full-suite pass. The full original Phase 0 v2 matrix
+passed in `model-2026-12-12T21-40-18.191Z.jsonl`.
+
+Official references: [MCP transports](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/clients/connect.md),
+[Gemini function calling](https://ai.google.dev/gemini-api/docs/function-calling).

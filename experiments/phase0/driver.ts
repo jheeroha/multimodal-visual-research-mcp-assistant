@@ -8,6 +8,8 @@ import type { CallToolResult } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { z } from 'zod';
 import { checkMissingRecordAnswer } from './answer-checks.ts';
+import { modelFailureDetails } from './model-error.ts';
+import { validateGeminiKey } from './gemini.ts';
 
 const modelMode = process.argv.includes('--model');
 const resultsDirectory = new URL('./results/', import.meta.url);
@@ -114,6 +116,7 @@ async function localChecks(): Promise<void> {
 async function modelChecks(declarations: FunctionDeclaration[]): Promise<void> {
   const apiKey = process.env.GEMINI_API_KEY;
   assert.ok(apiKey, 'Set GEMINI_API_KEY privately in this terminal before model checks');
+  validateGeminiKey(apiKey);
   const runsArgument = process.argv.find((argument) => argument.startsWith('--runs='));
   const runs = runsArgument ? Number(runsArgument.slice('--runs='.length)) : 1;
   assert.ok(Number.isInteger(runs) && runs >= 1 && runs <= 3, '--runs must be 1, 2, or 3');
@@ -124,7 +127,7 @@ async function modelChecks(declarations: FunctionDeclaration[]): Promise<void> {
   const model = 'gemini-3.5-flash-lite';
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: 20000, retryOptions: { attempts: 1 } },
+    httpOptions: { baseUrl: 'https://generativelanguage.googleapis.com/', timeout: 20000, retryOptions: { attempts: 1 } },
   });
 
   async function generate(contents: Content[], withTools: boolean) {
@@ -268,10 +271,10 @@ try {
     check: modelMode ? 'model_mcp_suite' : 'local_mcp_suite', result: 'FAIL',
     errorType: error instanceof Error ? error.name : 'UnknownError',
     // Avoid printing provider error bodies, URLs, or request headers.
+    ...(modelMode ? { diagnostic: modelFailureDetails(error) } : {}),
     ...(!modelMode && error instanceof Error ? { message: error.message } : {}),
     ...(modelMode && (error instanceof assert.AssertionError || error instanceof z.ZodError)
       ? { message: error.message } : {}),
-    ...(error instanceof Error && 'status' in error ? { status: error.status } : {}),
   });
   process.exitCode = 1;
 } finally {

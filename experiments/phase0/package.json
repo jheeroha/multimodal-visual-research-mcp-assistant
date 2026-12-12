@@ -5,10 +5,11 @@
   "main": "index.js",
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test answer-checks.test.ts arxiv.test.ts notes.test.ts",
+    "test": "node --test answer-checks.test.ts arxiv.test.ts notes.test.ts research-agent.test.ts gemini.test.ts model-error.test.ts",
     "spike:local": "node driver.ts",
     "spike:model": "node driver.ts --model",
-    "search:live": "node search-check.ts --live"
+    "search:live": "node search-check.ts --live",
+    "agent:live": "node agent-check.ts --live"
   },
   "keywords": [],
   "type": "module",
