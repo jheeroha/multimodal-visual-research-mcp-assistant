@@ -9,5 +9,5 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts"]
+  "include": ["server/**/*.ts", "scripts/**/*.ts", "experiments/phase0/*.ts"]
 }

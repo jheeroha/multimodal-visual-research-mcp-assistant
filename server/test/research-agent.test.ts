@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import type { Content } from '@google/genai';
-import { ArxivError } from './arxiv.ts';
-import { createResearchAgent } from './research-agent.ts';
-import type { AgentEvent, Generate } from './research-agent.ts';
+import { ArxivError } from '../src/tools/arxiv.ts';
+import { createResearchAgent } from '../src/agent/research-agent.ts';
+import type { AgentEvent, Generate } from '../src/agent/research-agent.ts';
 
 const text = (value: string): Content => ({ role: 'model', parts: [{ text: value }] });
-const imageData = readFileSync(new URL('./fixtures/LAB-742.png', import.meta.url)).toString('base64');
+const imageData = readFileSync(new URL('../../experiments/phase0/fixtures/LAB-742.png', import.meta.url)).toString('base64');
 const request = (name: string, args: Record<string, unknown>, id = 'provider-1'): Content => ({
   role: 'model', parts: [{ functionCall: { name, args, id }, thoughtSignature: 'synthetic-signature' }],
 });

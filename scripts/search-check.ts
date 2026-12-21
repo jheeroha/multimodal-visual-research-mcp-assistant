@@ -10,7 +10,7 @@ if (!process.argv.includes('--live')) {
   process.exit(0);
 }
 const started = performance.now();
-const results = new URL('./results/', import.meta.url);
+const results = new URL('../results/', import.meta.url);
 const evidence = new URL(`search-${new Date().toISOString().replaceAll(':', '-')}.jsonl`, results);
 try {
   mkdirSync(results, { recursive: true });
@@ -26,7 +26,7 @@ function record(event: Record<string, unknown>) {
 const client = new Client({ name: 'live-paper-search-check', version: '0.1.0' });
 const transport = new StdioClientTransport({
   command: process.execPath,
-  args: [fileURLToPath(new URL('./server.ts', import.meta.url))],
+  args: [fileURLToPath(new URL('../experiments/phase0/server.ts', import.meta.url))],
   stderr: 'inherit',
 });
 async function call(inputs: Record<string, unknown>, callId: string) {

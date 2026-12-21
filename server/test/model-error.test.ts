@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { modelFailureDetails } from './model-error.ts';
+import { modelFailureDetails } from '../src/agent/model-error.ts';
 
 test('model diagnostics classify failures without copying sensitive payloads', () => {
   const canary = 'SYNTHETIC-PRIVATE-CANARY';

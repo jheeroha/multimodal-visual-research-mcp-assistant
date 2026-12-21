@@ -4,10 +4,10 @@ import type { CallToolResult } from '@modelcontextprotocol/client';
 import { McpServer } from '@modelcontextprotocol/server';
 import type { Content, FunctionCall, FunctionDeclaration, Part, UsageMetadata } from '@google/genai';
 import { z } from 'zod';
-import { createArxivSearch, paperSearchInput } from './arxiv.ts';
-import { registerPaperSearch } from './paper-tool.ts';
-import { NoteApprovals, noteInput } from './notes.ts';
-import { registerResearchNotes } from './note-tool.ts';
+import { createArxivSearch, paperSearchInput } from '../tools/arxiv.ts';
+import { registerPaperSearch } from '../mcp/paper-tool.ts';
+import { NoteApprovals, noteInput } from '../tools/notes.ts';
+import { registerResearchNotes } from '../mcp/note-tool.ts';
 import { modelFailureDetails } from './model-error.ts';
 
 export type Generate = (request: {

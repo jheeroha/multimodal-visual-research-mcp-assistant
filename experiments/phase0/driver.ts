@@ -8,8 +8,8 @@ import type { CallToolResult } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { z } from 'zod';
 import { checkMissingRecordAnswer } from './answer-checks.ts';
-import { modelFailureDetails } from './model-error.ts';
-import { validateGeminiKey } from './gemini.ts';
+import { modelFailureDetails } from '../../server/src/agent/model-error.ts';
+import { validateGeminiKey } from '../../server/src/agent/gemini.ts';
 
 const modelMode = process.argv.includes('--model');
 const resultsDirectory = new URL('./results/', import.meta.url);

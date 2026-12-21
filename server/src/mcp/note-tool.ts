@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { NoteApprovals, NoteError, noteInput, saveResearchNote } from './notes.ts';
+import { NoteApprovals, NoteError, noteInput, saveResearchNote } from '../tools/notes.ts';
 
 export function registerResearchNotes(
   server: McpServer,

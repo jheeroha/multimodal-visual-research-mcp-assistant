@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { McpServer } from '@modelcontextprotocol/server';
-import { ArxivError, createArxivSearch, parseArxivFeed } from './arxiv.ts';
-import { registerPaperSearch } from './paper-tool.ts';
+import { ArxivError, createArxivSearch, parseArxivFeed } from '../src/tools/arxiv.ts';
+import { registerPaperSearch } from '../src/mcp/paper-tool.ts';
 
 // Synthetic Atom fixtures. These are not live arXiv search evidence.
 const entry = `<entry>

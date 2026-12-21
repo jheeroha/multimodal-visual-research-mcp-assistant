@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { ArxivError } from './arxiv.ts';
-import { createResearchAgent } from './research-agent.ts';
-import type { AgentEvent } from './research-agent.ts';
-import { createGeminiGenerate, researchModel } from './gemini.ts';
+import { ArxivError } from '../server/src/tools/arxiv.ts';
+import { createResearchAgent } from '../server/src/agent/research-agent.ts';
+import type { AgentEvent } from '../server/src/agent/research-agent.ts';
+import { createGeminiGenerate, researchModel } from '../server/src/agent/gemini.ts';
 
 if (!process.argv.includes('--live')) {
   console.log('Use --live for bounded Gemini checks with isolated temporary note storage.');
@@ -23,7 +23,7 @@ if (!selectedCases.size || [...selectedCases].some((name) => !knownCases.include
 const completedCases: string[] = [];
 const suiteCheck = onlyArgument ? 'production_agent_selected_cases' : 'production_agent_suite';
 const started = performance.now();
-const results = new URL('./results/', import.meta.url);
+const results = new URL('../results/', import.meta.url);
 const evidence = new URL(`agent-${new Date().toISOString().replaceAll(':', '-')}.jsonl`, results);
 mkdirSync(results, { recursive: true });
 appendFileSync(evidence, '', { flag: 'wx' }); // Stop before model/network calls if evidence cannot be saved.
@@ -39,7 +39,7 @@ if (!apiKey) {
 const generate = createGeminiGenerate(apiKey);
 const directory = mkdtempSync(join(tmpdir(), 'research-agent-live-'));
 const image = { mimeType: 'image/png' as const,
-  data: readFileSync(new URL('./fixtures/LAB-742.png', import.meta.url)).toString('base64') };
+  data: readFileSync(new URL('../experiments/phase0/fixtures/LAB-742.png', import.meta.url)).toString('base64') };
 const allEvents: AgentEvent[] = [];
 type Agent = Awaited<ReturnType<typeof createResearchAgent>>;
 async function runCase(name: string, sourceMode: string, check: (agent: Agent, path: string, events: AgentEvent[]) => Promise<void>,

@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { ArxivError, createArxivSearch, paperSearchInput } from './arxiv.ts';
+import { ArxivError, createArxivSearch, paperSearchInput } from '../tools/arxiv.ts';
 
 export function registerPaperSearch(
   server: McpServer,

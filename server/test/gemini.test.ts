@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGeminiGenerate, researchModel, validateGeminiKey } from './gemini.ts';
+import { createGeminiGenerate, researchModel, validateGeminiKey } from '../src/agent/gemini.ts';
 
 test('installed Gemini SDK sends AUTO declarations and preserves correlated content/usage; no provider retries', async () => {
   const originalFetch = globalThis.fetch;

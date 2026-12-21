@@ -1,6 +1,6 @@
-import { modelFailureDetails } from './model-error.ts';
+import { modelFailureDetails } from '../server/src/agent/model-error.ts';
 import { GoogleGenAI } from '@google/genai';
-import { researchModel } from './gemini.ts';
+import { researchModel } from '../server/src/agent/gemini.ts';
 
 // Default: credential-free reachability. --sdk: one real minimal SDK request.
 // Neither mode prints environment values, keys, response bodies or headers.

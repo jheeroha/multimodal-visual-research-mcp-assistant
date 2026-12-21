@@ -11,8 +11,8 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import type { CallToolResult } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { McpServer } from '@modelcontextprotocol/server';
-import { NoteApprovals, NoteError, saveResearchNote } from './notes.ts';
-import { registerResearchNotes } from './note-tool.ts';
+import { NoteApprovals, NoteError, saveResearchNote } from '../src/tools/notes.ts';
+import { registerResearchNotes } from '../src/mcp/note-tool.ts';
 
 const sample = () => ({
   requestId: randomUUID(), title: 'Synthetic attention note',
@@ -57,7 +57,7 @@ test('saves exact content, independently reads SQL and persists across process r
 
   // Fresh process, fresh approval registry, same file. No shared connection/cache.
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
-    import { NoteApprovals, saveResearchNote } from ${JSON.stringify(new URL('./notes.ts', import.meta.url).href)};
+    import { NoteApprovals, saveResearchNote } from ${JSON.stringify(new URL('../src/tools/notes.ts', import.meta.url).href)};
     const input = JSON.parse(process.argv[2]);
     const approvals = new NoteApprovals(); approvals.approve(input);
     console.log(JSON.stringify(saveResearchNote(process.argv[1], input, approvals)));
@@ -203,7 +203,7 @@ test('two independent processes retrying one approved request create one record'
   const input = sample();
   const run = () => new Promise<{ created: boolean; note: { id: string } }>((resolve, reject) => {
     const child = spawn(process.execPath, ['--input-type=module', '-e', `
-      import { NoteApprovals, saveResearchNote } from ${JSON.stringify(new URL('./notes.ts', import.meta.url).href)};
+      import { NoteApprovals, saveResearchNote } from ${JSON.stringify(new URL('../src/tools/notes.ts', import.meta.url).href)};
       const input = JSON.parse(process.argv[2]);
       const approvals = new NoteApprovals(); approvals.approve(input);
       console.log(JSON.stringify(saveResearchNote(process.argv[1], input, approvals)));
@@ -230,7 +230,7 @@ test('original stdio server discovers notes but denies writes without trusted ap
   const client = new Client({ name: 'notes-stdio-test', version: '1.0.0' });
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [fileURLToPath(new URL('./server.ts', import.meta.url))], stderr: 'pipe',
+    args: [fileURLToPath(new URL('../../experiments/phase0/server.ts', import.meta.url))], stderr: 'pipe',
   });
   try {
     await client.connect(transport, { timeout: 10_000 });

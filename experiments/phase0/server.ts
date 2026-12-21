@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
-import { registerPaperSearch } from './paper-tool.ts';
-import { registerResearchNotes } from './note-tool.ts';
+import { registerPaperSearch } from '../../server/src/mcp/paper-tool.ts';
+import { registerResearchNotes } from '../../server/src/mcp/note-tool.ts';
 
 // Load and validate our synthetic test records.
 const recordSchema = z.object({
