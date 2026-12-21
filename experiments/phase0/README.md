@@ -3,13 +3,13 @@
 This directory preserves the feasibility experiment: can Gemini read an identifier
 from a picture, request a genuine MCP lookup, and answer using its result?
 The sample records and pictures are synthetic. The full original prompt-v2 matrix
-passed before relocation; see [the accepted evidence](../../docs/PHASE1B_HANDOFF.md).
+passed before relocation; see [verification](../../docs/REQUIREMENTS_EVIDENCE.md).
 
 Maintained production code now lives in `server/src`, production tests in
 `server/test`, and live/diagnostic runners in `scripts`. There is one npm setup at
 the repository root. See the [root README](../../README.md) for current setup,
-architecture, production entry points and live commands. Earlier commits and
-checkpoint handoffs preserve the previous combined-directory setup.
+architecture, production entry points and live commands. Earlier commits preserve
+the previous combined-directory setup.
 
 ## Files retained here
 
@@ -56,7 +56,5 @@ missing LAB-999; and intentional LAB-ERR failure. Expected lookup facts remain t
 assertions rather than model input. Treat recorded timings as individual runs,
 not benchmarks. Read final suite events before claiming PASS.
 
-Historical milestones: [Phase 0](../../docs/PHASE0_HANDOFF.md),
-[paper search](../../docs/PAPER_SEARCH_HANDOFF.md),
-[persistent notes](../../docs/PHASE1A_HANDOFF.md),
-[agent integration](../../docs/PHASE1B_HANDOFF.md).
+The public [verification summary](../../docs/REQUIREMENTS_EVIDENCE.md) distinguishes
+the original acceptance results, controlled service inputs and actual provider calls.

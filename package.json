@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "Visual research agent with MCP paper search and approved SQLite notes",
   "scripts": {
+    "start": "node server/src/index.ts",
+    "browser:check": "node scripts/browser-check.ts",
     "check": "tsc --noEmit",
     "test": "node --test server/test/*.test.ts experiments/phase0/answer-checks.test.ts",
     "spike:local": "node experiments/phase0/driver.ts",

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Visual Research Assistant</title>
+  <link rel="stylesheet" href="/src/styles.css">
+  <script type="module" src="/src/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-content">
+      <a class="brand" href="/" aria-label="Visual Research Assistant home"><span class="brand-mark" aria-hidden="true">V<span>R</span></span><span>Visual Research Assistant</span></a>
+      <span class="header-label">Research workspace</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">From an image to an informed answer</p>
+      <h1 id="page-title">Explore. Find evidence.<br>Keep what matters.</h1>
+      <p class="intro-description">Ask about an image, find research papers, and save a note only after you review and confirm it.</p>
+    </section>
+
+    <div id="provider-notice" class="notice full-width" role="status" hidden></div>
+
+    <div class="content-column">
+    <section class="panel question-panel" aria-labelledby="question-heading">
+      <div class="panel-heading"><span class="step-label">01</span><h2 id="question-heading">Your question</h2></div>
+      <form id="question-form">
+        <label class="upload-area" id="upload-area" for="image-input">
+          <span class="upload-icon" aria-hidden="true">＋</span>
+          <strong>Add an image</strong>
+          <span>Choose a file or paste a copied image</span>
+          <small>PNG or JPEG · up to 3 MiB · optional</small>
+          <input id="image-input" name="image" type="file" accept="image/png,image/jpeg">
+        </label>
+        <div id="image-preview" class="image-preview" hidden>
+          <img id="preview-image" alt="Selected image preview">
+          <div class="preview-caption"><span id="image-name"></span><button id="remove-image" class="text-button" type="button">Remove image</button></div>
+        </div>
+
+        <label class="field-label" for="question">What would you like to understand?</label>
+        <textarea id="question" name="question" rows="4" maxlength="10000" required placeholder="Explain this diagram, or find papers related to its main idea…"></textarea>
+        <div class="examples" aria-label="Example questions">
+          <span>Try:</span>
+          <button type="button" class="example-button" data-question="Find up to three arXiv papers about attention mechanisms. Summarize their abstracts and include the source links.">Find related papers</button>
+          <button type="button" class="example-button" data-question="Propose a research note about the main idea in this image. Wait for my confirmation before saving it.">Prepare a note</button>
+        </div>
+        <div class="form-actions"><button id="submit-question" class="button primary" type="submit" disabled>Ask assistant <span aria-hidden="true">↗</span></button><button id="cancel-run" class="button secondary" type="button" hidden>Cancel request</button></div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite">Connecting to the research server…</p>
+    </section>
+
+    <section class="panel answer-panel" aria-labelledby="answer-heading">
+      <div class="panel-heading"><span class="step-label">02</span><h2 id="answer-heading">Assistant response</h2></div>
+      <p id="answer-placeholder" class="empty-state">Your answer will appear here. You can inspect every tool operation in the activity panel.</p>
+      <div id="answer" class="answer" aria-live="polite"></div>
+      <div id="save-receipt" class="save-receipt" role="status" hidden><strong>Note saved to your local research notes</strong><p id="receipt-details"></p></div>
+    </section>
+
+    <section id="note-review" class="panel note-panel" aria-labelledby="note-heading" hidden>
+      <div class="panel-heading"><span class="step-label">Review</span><h2 id="note-heading">Save this exact note?</h2></div>
+      <p class="panel-description">This is a proposal. Nothing is saved until you confirm the content below.</p>
+      <h3 id="note-title"></h3><p id="note-body" class="note-body"></p>
+      <ul id="note-sources" class="note-sources"></ul>
+      <div class="form-actions"><button id="confirm-note" class="button primary" type="button">Confirm save</button><button id="cancel-note" class="button secondary" type="button">Cancel note</button></div>
+    </section>
+
+    <section id="sources-panel" class="panel sources-panel" aria-labelledby="sources-heading" hidden>
+      <div class="panel-heading"><span class="step-label">Sources</span><h2 id="sources-heading">Retrieved papers</h2></div>
+      <p class="panel-description">These are actual records returned by the paper-search tool. Summaries use metadata and abstracts, not full-paper reviews.</p>
+      <div id="sources" class="sources"></div>
+    </section>
+
+    </div>
+    <aside class="panel activity-panel" aria-labelledby="activity-heading">
+      <div class="panel-heading activity-heading"><span class="activity-dot" aria-hidden="true"></span><h2 id="activity-heading">Live activity</h2><span id="execution-count" class="count">0 tools</span></div>
+      <p class="panel-description">Actual tool names, inputs, results, errors, and measured execution times.</p>
+      <p id="trace-placeholder" class="empty-state">Tool operations will appear here as they happen. A direct answer may need no tools.</p>
+      <ol id="trace" class="trace" aria-label="Tool execution trace"></ol>
+    </aside>
+  </main>
+  <footer class="site-footer">Research with sources. Save with consent.</footer>
+</body>
+</html>

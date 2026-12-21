@@ -42,6 +42,7 @@ export async function createResearchAgent(options: {
   emit?: (event: AgentEvent) => void;
   search?: ReturnType<typeof createArxivSearch>;
   limits?: Partial<typeof defaultLimits>;
+  signal?: AbortSignal;
 }) {
   const limits = { ...defaultLimits, ...options.limits };
   for (const [key, value] of Object.entries(limits)) {
@@ -90,17 +91,27 @@ Keep responses concise. Use at most one tool call per response.`;
   function remaining(): number { return Math.max(0, limits.maxActiveMs - activeMs); }
 
   async function timed<T>(operation: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
+    if (options.signal?.aborted) throw new Error('CANCELLED');
     const controller = new AbortController();
     const start = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel = () => {};
+    const cancellation = new Promise<never>((_, reject) => {
+      cancel = () => { controller.abort(); reject(new Error('CANCELLED')); };
+      options.signal?.addEventListener('abort', cancel, { once: true });
+    });
     try {
       return await Promise.race([
         operation(controller.signal),
+        cancellation,
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => { controller.abort(); reject(new Error('TIMEOUT')); }, timeoutMs);
         }),
       ]);
-    } finally { clearTimeout(timer); activeMs += performance.now() - start; }
+    } finally {
+      clearTimeout(timer); options.signal?.removeEventListener('abort', cancel);
+      activeMs += performance.now() - start;
+    }
   }
 
   function returnToModel(call: FunctionCall, result: CallToolResult): void {
@@ -131,6 +142,7 @@ Keep responses concise. Use at most one tool call per response.`;
   async function loop(): Promise<AgentResult> {
     state = 'running';
     while (turns < limits.maxTurns && remaining() > 0) {
+      if (options.signal?.aborted) return stopped('CANCELLED', 'Request cancelled. No further operations will start.');
       turns++;
       emit({ event: 'model_start', turn: turns });
       let response: Awaited<ReturnType<Generate>>;
@@ -139,10 +151,14 @@ Keep responses concise. Use at most one tool call per response.`;
           contents: structuredClone(history), declarations: structuredClone(declarations), systemInstruction, signal,
         }), Math.max(1, Math.min(limits.modelTimeoutMs, remaining())));
       } catch (error) {
-        emit({ event: 'model_error', ...modelFailureDetails(error) });
+        if (options.signal?.aborted) return stopped('CANCELLED', 'Request cancelled. No further operations will start.');
+        const details = modelFailureDetails(error);
+        emit({ event: 'model_error', ...details });
+        if (details.httpStatus === 429) return stopped('RATE_LIMITED', 'Gemini rate limit reached. Wait before starting another request. No automatic retry was made.');
         return stopped('MODEL_UNAVAILABLE', 'The model did not complete. No further tool calls were made.');
       }
       const content = response.content;
+      if (options.signal?.aborted) return stopped('CANCELLED', 'Request cancelled. No further operations will start.');
       const visible = (content.parts ?? []).filter((part) => !part.thought);
       const requested = visible.flatMap((part) => part.functionCall ? [part.functionCall] : []);
       const text = visible.map((part) => part.text ?? '').join('').trim();
@@ -171,6 +187,7 @@ Keep responses concise. Use at most one tool call per response.`;
         pending = { proposalId: randomUUID(), note: parsed.data, call: structuredClone(call) };
         state = 'pending';
         emit({ event: 'approval_requested', proposalId: pending.proposalId, note: pending.note });
+        if (options.signal?.aborted) { pending = undefined; return stopped('CANCELLED', 'Request cancelled. The proposed note was not saved.'); }
         return { status: 'approval_required', proposalId: pending.proposalId, note: structuredClone(pending.note) };
       } else {
         returnToModel(call, errorResult('TOOL_NOT_ALLOWED', 'The requested tool is not allowed.'));
@@ -192,6 +209,7 @@ Keep responses concise. Use at most one tool call per response.`;
   }
 
   async function approvedSave(proposal: NonNullable<typeof pending>): Promise<CallToolResult> {
+    if (options.signal?.aborted) return errorResult('CANCELLED', 'The save was not started because the request was cancelled.');
     approvals.approve(proposal.note);
     try { return await invoke(proposal.call, proposal.note); }
     finally { approvals.revoke(proposal.note.requestId); }
@@ -220,7 +238,7 @@ Keep responses concise. Use at most one tool call per response.`;
         return loop();
       });
     },
-    // A future confirmation route calls this, never the model dispatcher.
+    // The session-owned host confirmation route calls this, never the model dispatcher.
     async confirm(proposalId: string, snapshot: unknown): Promise<AgentResult> {
       return exclusive(async () => {
         if (state !== 'pending' || !exact(proposalId, snapshot, pending)) {

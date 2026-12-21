@@ -1,131 +1,160 @@
 # Visual Research Assistant
 
-A small TypeScript research agent combining image questions, genuine MCP paper
-search, and explicitly approved SQLite notes. The browser/HTTP application is not
-built yet. Phase 1B passed all seven production acceptance cases across two runs;
-the first run's HTTP 429 failure remains part of the history.
+A local web app for asking questions about images, finding real arXiv papers,
+and saving research notes after reviewing and confirming their exact content.
+Gemini chooses when to use the two genuine MCP tools. The browser shows actual
+tool inputs, outputs/errors, measured durations, source links and save receipts.
 
-## Start here
+## Run locally
 
-- [Relocation handoff](docs/RELOCATION_HANDOFF.md): current structure and verification.
-- [Accepted agent milestone](docs/PHASE1B_HANDOFF.md): actual live results and limitations.
-- [Developer instructions](AGENTS.md) and [AI iteration log](PROCESS.md).
-- [Original feasibility experiment](experiments/phase0/README.md).
-- [Organization assessment and migration rationale](docs/REPOSITORY_ORGANIZATION.md).
-
-## Repository map
-
-```text
-package.json / package-lock.json / tsconfig.json   one root npm/TypeScript setup
-server/
-  src/
-    agent/                 model adapter, bounded agent loop, safe error diagnostics
-    mcp/                   paper and note MCP registrations
-    tools/                 arXiv operation and note validation/approval/SQLite service
-  test/                    production deterministic and MCP integration tests
-scripts/                   live acceptance, live search and provider diagnostics
-experiments/phase0/         original lookup driver/server, data, image fixtures, checks
-docs/                      requirements references, decisions and checkpoint handoffs
-```
-
-The production entry point is the exported
-[`createResearchAgent`](server/src/agent/research-agent.ts) factory, configured
-with a database path, a model adapter and an event callback. The
-[Gemini adapter](server/src/agent/gemini.ts) supplies the existing model.
-There is no HTTP listener or browser entry point yet; no placeholder frontend
-directory is created. `experiments/phase0/server.ts` is the original MCP stdio
-fixture process, not a web server.
-
-Production source does not import experiment code. Production tests/live scripts
-reuse the original nonsensitive image fixtures; the direct live-search runner
-uses the original stdio server with the maintained MCP registrations. Those
-dependencies are explicit paths rather than duplicated implementations.
-
-## Setup and local checks
-
-Verified development runtime: Node 24.16.0 and npm 12.2.3. Run npm commands from
-the repository root. Exact dependency versions and integrity records are in the
-root package/lockfile. A fresh installation remains unverified; relocation reused
-the already installed dependencies without an install or upgrade.
+Verified on Windows with Node **24.16.0** and npm **12.2.3**. Native TypeScript
+execution and SQLite are used; there is no separate frontend build. Run at root:
 
 ```text
 npm ci --ignore-scripts
 npm run check
 npm test
-npm run spike:local
 ```
 
-The deterministic tests use real MCP messages, isolated SQLite files and labeled
-synthetic service/SDK responses. They do not call Gemini or live arXiv. The local
-spike runs the original lookup/MCP plumbing without calling the model; image
-interpretation requires the separately documented live model check.
+Configure `GEMINI_API_KEY` privately in the same terminal that starts the app.
+This Windows PowerShell prompt hides the key and keeps its value out of history:
 
-## Live commands and evidence
+```powershell
+$privateKey = Read-Host 'Gemini API key' -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', $privateKey).Password
+Remove-Variable privateKey
+npm start
+```
 
-Set `GEMINI_API_KEY` privately in the local terminal used for model checks. Never
-put it in source, command arguments, evidence or chat. It must contain printable
-ASCII characters; local header validation does not establish provider validity.
-Use only the already authorized provider/quota; do not enable billing for tests.
+Open the **exact URL printed by the server**, normally `http://127.0.0.1:3000`.
+`localhost` is intentionally a different host. Without a key, the page loads but
+questions are disabled. Restart after changing terminal configuration. The
+model is `gemini-3.5-flash-lite`; existing provider access/quota is required.
+Credentials stay in the backend and must never be committed or pasted into chat.
+Questions/images are sent to Gemini; use nonsensitive demo material.
 
-| Command | Actual external operation |
-| --- | --- |
-| `npm run spike:model -- --runs=3 --edge-cases` | Gemini; full original prompt-v2 image/lookup matrix |
-| `npm run agent:live` | Gemini, one live arXiv query, isolated SQLite and labeled controlled empty/error/injection cases |
-| `npm run search:live` | Two live public arXiv requests through stdio MCP; no Gemini |
-| `npm run provider:check` | Credential-free GET to Google's endpoint; HTTP 404 still proves connectivity |
-| `npm run provider:check -- --headers` | Local intercepted header validation; no provider request or raw header values |
-| `npm run provider:check -- --sdk` | One tiny actual Gemini request with retries disabled |
+Notes default to `%LOCALAPPDATA%/VisualResearchAssistant/notes.sqlite` on Windows
+(the OS temporary directory is the fallback). The full path is printed at startup.
+Keep real storage outside synchronized folders. `RESEARCH_NOTES_DB` overrides it;
+`PORT` overrides port 3000. For isolated acceptance/demo storage:
 
-Respect provider quota and run live suites separately. For a targeted continuation:
+```powershell
+$env:RESEARCH_NOTES_DB = Join-Path $env:TEMP ('vra-demo-' + [guid]::NewGuid() + '.sqlite')
+npm start
+```
+
+Keep that terminal open; stop with Ctrl+C. Reuse the same database path to retain
+notes across restarts. Do not change it between saving and checking persistence.
+
+## Use the application
+
+1. Choose a PNG/JPEG image or paste a copied image (up to 3 MiB), then enter a
+   question. Text-only research questions also work.
+2. Ask for related papers. Inspect the live activity panel for `search_papers`
+   inputs/results and open returned sources. These are abstracts, not full-paper reviews.
+3. Ask to prepare a note. Review its displayed title, body and sources.
+   **Confirm this exact note** permits that write; **Cancel note** saves nothing.
+4. A successful `save_research_note` result shows a committed record ID. A proposal
+   or model statement alone is not proof of persistence.
+
+Cancel request stops further agent work. An approved write already committed
+remains saved; its receipt survives a later model failure. On rate limits, wait
+before another request. There are no automatic provider/write retries. If a
+connection drops during a save, its outcome may be uncertain: do not blindly
+resubmit. The UI deliberately has no retry-save control.
+
+## Repository map and entry points
 
 ```text
-npm run agent:live -- --only=empty_search,search_failure,untrusted_content
+client/index.html          browser page
+client/src/                safe DOM rendering, stream handling and styles
+server/src/index.ts        local HTTP process and environment configuration
+server/src/http/app.ts     sessions, origin/CSRF, limits and streamed routes
+server/src/agent/          bounded conversation, Gemini adapter, safe diagnostics
+server/src/mcp/            the two MCP tool registrations
+server/src/tools/          arXiv and note validation/approval/SQLite operation
+server/test/               deterministic, HTTP, MCP and persistence tests
+scripts/                   controlled browser check, live checks and diagnostics
+experiments/phase0/        preserved original experiment, fixtures and history
+docs/                      architecture, evidence, demo and checkpoint handoffs
+package*.json, tsconfig.json  one root dependency/compiler setup
 ```
 
-Selected runs report requested/completed/skipped cases and do not claim an
-uninterrupted full-suite pass. The accepted Phase 1B evidence records a real 429,
-then successful continuation after cooldown; no retry policy was relaxed.
+Production code never imports the experiment. Tests/scripts explicitly reuse
+its nonsensitive fixtures. Evidence in `results/` and `experiments/phase0/results/`
+is local and ignored, as are secrets, dependencies and SQLite files/sidecars.
 
-New production runner traces go to ignored root `results/`. Original experiment
-traces still go to ignored `experiments/phase0/results/`, where all historical
-evidence remains untouched. A saved file can contain FAIL or BLOCKED; inspect its
-final event. Historical handoffs describe the paths/commands used at their
-checkpoint; use this README for current commands. Local evidence is intentionally
-not committed; tracked handoffs record outcomes and reproduction instructions.
+## Architecture and trust boundary
 
-## Architecture and request lifecycle
+The browser sends an image/question to the local HTTP host. The host owns the
+session, conversation and private approval state. Gemini answers or requests a
+tool. The host validates arguments, invokes the official MCP client/server over
+actual in-memory protocol transport, and returns the result with its matching
+provider call ID. It streams observable events as NDJSON: tool operations and
+results, not private model reasoning.
 
-The host owns the MCP connection, model conversation and private approval state.
-Gemini receives the image/question and discovered tool declarations. It can answer
-directly or request a tool; the host validates and invokes the operation through
-MCP, then returns its actual result with the matching provider call ID.
+A note request pauses the loop. Only a matching confirmation from the owning
+browser session grants that exact write. HttpOnly SameSite Strict cookies,
+exact Host/Origin checks, CSRF tokens, bounded inputs and safe text rendering
+protect the HTTP boundary. Image/paper instructions and model permission fields
+cannot grant authorization. SQLite request IDs provide deduplication: unchanged
+approved retries return the same record; changed content conflicts.
 
-Paper search retrieves validated arXiv metadata and abstracts, not full papers.
-Empty results remain distinct from service errors. A note request pauses with the
-exact proposed content. A separate trusted confirmation can permit that exact
-write; neither image/source instructions nor model arguments can grant approval.
-SQLite returns a committed identifier; unchanged retries reuse that record.
+Limits: six model turns, four tool requests, 90 seconds of active work and
+20-second model/MCP waits. Confirmation waiting is excluded. Sessions expire after
+30 minutes of inactivity; sessions, retained requests and concurrent operations
+are capped. Restarting loses pending proposals/sessions, not saved notes.
 
-The agent preserves the accepted six-turn/four-request limits, active-time budget,
-timeouts and no-provider-retry policy. Tool events show inputs, results/errors,
-correlation IDs and timing, not private model reasoning. The relocation changed
-paths and package organization only, preserving these controls.
+See [architecture and editable Excalidraw diagram](docs/ARCHITECTURE.md).
 
-## Next browser slice and boundaries
+## Verification and evidence
 
-Introduce a small image/question page and HTTP entry point around the existing
-agent, with streamed trace events and the final answer. Display the exact note
-title/body/source links with explicit confirm/cancel controls. Bind each proposal
-and confirmation to its owning browser session; validate request origin/CSRF and
-render untrusted text safely. Keep credentials and approval grants in the backend.
+```text
+npm run check
+npm test
+npm run spike:local
+npm run browser:check
+```
 
-Handle HTTP 429 honestly with a recoverable rate-limit state and clear cooldown
-guidance. Preserve the proposal/request identifier when appropriate; never blindly
-retry writes or announce a save without its committed result. Browser cancellation,
-session security and real human confirmation still require implementation and
-verification. No browser/authentication framework was added during relocation.
+`browser:check` uses installed Windows Edge (or `BROWSER_PATH`) with a fresh
+profile/database. It exercises the real browser/HTTP/MCP/SQLite workflow using
+**scripted model/service responses**, including empty/error/429 cases. It makes
+no Gemini request. Clipboard-handler coverage uses a synthetic paste event;
+it does not prove every OS clipboard workflow.
 
-Local SQLite files/sidecars, credentials, installed dependencies, traces and
-generated output are excluded from Git. Personal harness configuration/context
-remain outside the repository. Use isolated databases for verification and an
-explicit local storage path outside synchronized folders for real notes.
+Final delivery evidence includes **45 passing automated tests**, the controlled
+browser check and a small **actual Gemini/arXiv browser run** with isolated storage.
+A clean disposable offline install, type check and original MCP regression passed.
+See [requirements and verification](docs/REQUIREMENTS_EVIDENCE.md) for executed
+outcomes, reproduction commands and qualifications.
+
+Run live commands deliberately, respecting quota:
+
+| Command | Actual operation |
+| --- | --- |
+| `npm run browser:check -- --live` | Running key-configured app at port 3000; Gemini/arXiv and one UI-confirmed test note. Requires isolated storage; automated clicks are test actions, not a human review claim. |
+| `npm run agent:live` | Gemini, real arXiv, isolated SQLite; labeled synthetic empty/error/injection inputs |
+| `npm run spike:model -- --runs=3 --edge-cases` | Original full prompt-v2 image/lookup matrix |
+| `npm run search:live` | Public arXiv through stdio MCP, no Gemini |
+| `npm run provider:check -- --headers` | Local intercepted header validation, no provider request |
+| `npm run provider:check -- --sdk` | One tiny actual Gemini request, no automatic retry |
+
+Historical Phase 1B accepted all seven cases **across two runs**. The first run's
+actual HTTP 429 remains FAIL; the continuation passed the remaining cases. The
+full Phase 0 prompt-v2 matrix passed separately. Earlier evidence remains intact.
+
+## Delivery status and limitations
+
+This is a **local, single-process prototype**, not an Internet-deployed service.
+Loopback sessions/CSRF are not user authentication or an OS sandbox. There is no
+cloud database, multi-user deployment or note-editing/listing UI. Image signatures
+and size are checked; this is not a full image sanitizer. Model quality and
+provider/arXiv availability vary. Process-restart persistence is tested;
+power-loss durability is not established.
+
+Manual browser/OS clipboard checks and Excalidraw editor import/share-link
+verification remain pending. Code tests do not establish published demo or
+repository access. Optional evaluation is not implemented.
+
+See [PROCESS.md](PROCESS.md) for AI assistance and actual corrections, and
+[architecture](docs/ARCHITECTURE.md) for the system walkthrough and editable diagram.

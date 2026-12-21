@@ -271,3 +271,16 @@ test('active-time limit and concurrent host calls cannot cause extra tool execut
     assert.equal(searches, 0);
   } finally { await agent.close(); }
 });
+
+test('cancellation at proposal emission cannot leave an actionable pending proposal', async (t) => {
+  const path = fixture(t); const controller = new AbortController();
+  const agent = await createResearchAgent({ databasePath: path, signal: controller.signal,
+    emit: (event) => { if (event.event === 'approval_requested') controller.abort(); },
+    generate: async ({ systemInstruction }) => ({ content: request('save_research_note', noteRequest(systemInstruction)) }),
+  });
+  try {
+    const result = await agent.run({ question: 'Propose a note' });
+    assert.equal(result.status === 'stopped' && result.code, 'CANCELLED');
+    assert.equal(existsSync(path), false);
+  } finally { await agent.close(); }
+});
