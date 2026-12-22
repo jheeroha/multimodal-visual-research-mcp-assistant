@@ -6,7 +6,7 @@ below allow reproduction with separate test storage and available provider quota
 
 | Requirement or boundary | Executed evidence |
 | --- | --- |
-| Browser image and question input | Actual Edge file upload and displayed Gemini answer passed. Paste-handler coverage used a synthetic clipboard event; OS clipboard walkthrough remains pending. |
+| Browser image and question input | Automated Edge file upload and a separate manual browser upload both returned the expected Gemini answer. Paste-handler coverage used a synthetic clipboard event. OS clipboard paste remains unverified. |
 | Two model-selectable genuine MCP tools | Actual Gemini requested search_papers and save_research_note through the production MCP client/server. |
 | Real sources and grounded research output | Actual arXiv search returned Attention Is All You Need, 1706.03762v7. The proposed summary, saved source URL and final answer were compared with its returned abstract. Six later deterministic regressions use genuine MCP and scripted responses to verify arXiv link checks before note approval and for search-based answers. |
 | Live tool activity | HTTP tests verified stream delivery before model completion. Browser checks rendered actual tool names, inputs, outputs/errors and correlated measured durations. Live search measured 452 ms; note save measured 40 ms. |
@@ -59,8 +59,12 @@ reported 11,815 provider tokens. This is not total development-agent usage.
   path. Controlled browser/tests used explicitly separate temporary databases.
 - Initial browser-runner failures and the restricted-shell offline-cache failure
   remain in local evidence; they were not relabeled as successful executions.
-- Browser automation does not establish a human's personal review. A manual
-  walkthrough and OS clipboard checks remain pending.
+- A separate manual browser walkthrough used a dedicated temporary database.
+  The maintainer uploaded an image, reviewed search results, cancelled an
+  unsupported note proposal and confirmed a matching proposal. Independent
+  read-only SQL matched the receipt and found exactly one saved note. An
+  earlier confirmation failed after the maintainer stopped the server before
+  clicking. Manual OS clipboard paste remains unverified.
 - The editable Excalidraw file is prepared; editor import/render and share-link
   access still require verification. Published demonstration/access checks are
   separate deliverables, not established by passing code tests.

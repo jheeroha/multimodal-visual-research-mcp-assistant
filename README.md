@@ -122,9 +122,10 @@ profile/database. It exercises the real browser/HTTP/MCP/SQLite workflow using
 no Gemini request. Clipboard-handler coverage uses a synthetic paste event;
 it does not prove every OS clipboard workflow.
 
-Final delivery evidence includes **45 passing automated tests**, the controlled
-browser check and a small **actual Gemini/arXiv browser run** with isolated storage.
-A clean disposable offline install, type check and original MCP regression passed.
+Final delivery evidence includes **51 passing deterministic tests**, the controlled
+browser check, a small automated **live Gemini/arXiv browser run**, and a separate
+manual walkthrough using a dedicated temporary database. A clean disposable
+offline install, type check and original MCP regression passed.
 See [requirements and verification](docs/REQUIREMENTS_EVIDENCE.md) for executed
 outcomes, reproduction commands and qualifications.
 
@@ -152,9 +153,9 @@ and size are checked; this is not a full image sanitizer. Model quality and
 provider/arXiv availability vary. Process-restart persistence is tested;
 power-loss durability is not established.
 
-Manual browser/OS clipboard checks and Excalidraw editor import/share-link
-verification remain pending. Code tests do not establish published demo or
-repository access. Optional evaluation is not implemented.
+The manual browser walkthrough passed using file upload. OS clipboard paste
+remains unverified. Excalidraw editor import and share-link verification are
+still pending. Optional evaluation is not implemented.
 
 See [PROCESS.md](PROCESS.md) for AI assistance and actual corrections, and
 [architecture](docs/ARCHITECTURE.md) for the system walkthrough and editable diagram.
