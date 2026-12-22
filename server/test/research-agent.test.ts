@@ -110,6 +110,75 @@ test('proposed save pauses; exact host approval saves via MCP; retry reuses reco
   } finally { await agent.close(); }
 });
 
+const retrievedPaper = {
+  id: '1706.03762v7', title: 'Paper A', abstract: 'Retrieved abstract.', authors: ['Test author'],
+  published: '2017-06-12T17:57:34Z', url: 'https://arxiv.org/abs/1706.03762v7',
+};
+const unsupportedPaperUrl = 'https://arxiv.org/abs/2105.02723v1';
+
+for (const [label, body, sourceUrls, allowed] of [
+  ['unretrieved source list link', 'Summary', [unsupportedPaperUrl], false],
+  ['unretrieved inline link even with a matching source list', 'See [Paper B](' + unsupportedPaperUrl + ').', [retrievedPaper.url], false],
+  ['unretrieved version', 'See https://arxiv.org/pdf/1706.03762v6.pdf.', [], false],
+  ['matching source and inline PDF link', 'See https://arxiv.org/pdf/1706.03762v7.pdf.', [retrievedPaper.url], true],
+  ['source-free note', 'My own research notes.', [], true],
+] as const) {
+  test('MCP citation check for ' + label, async (t) => {
+    const path = fixture(t);
+    const events: AgentEvent[] = [];
+    let turns = 0;
+    const agent = await createResearchAgent({
+      databasePath: path,
+      search: async () => ({ ...empty, totalResults: 1, papers: [retrievedPaper] }),
+      emit: (event) => events.push(event),
+      generate: async ({ systemInstruction, contents }) => {
+        if (++turns === 1) return { content: request('search_papers', { query: 'all:synthetic' }, 'search-1') };
+        if (turns === 2) {
+          const searchResult = contents.at(-1)?.parts?.[0]?.functionResponse?.response;
+          assert.deepEqual(searchResult?.papers, [retrievedPaper]);
+          return { content: request('save_research_note', { ...noteRequest(systemInstruction), body, sourceUrls }, 'save-1') };
+        }
+        return { content: text('The approved note was saved.') };
+      },
+    });
+    try {
+      const proposal = await agent.run({ question: 'Find papers and propose a note.' });
+      assert.equal(existsSync(path), false);
+      if (!allowed) {
+        assert.equal(proposal.status === 'stopped' && proposal.code, 'UNSUPPORTED_CITATION');
+        assert.equal(events.some((event) => event.event === 'approval_requested'), false);
+        assert.equal(events.some((event) => event.event === 'tool_start' && event.tool === 'save_research_note'), false);
+        assert.equal(turns, 2);
+        return;
+      }
+      if (proposal.status !== 'approval_required') assert.fail(JSON.stringify(proposal));
+      assert.equal((await agent.confirm(proposal.proposalId, proposal.note)).status, 'answer');
+      const db = new DatabaseSync(path, { readOnly: true });
+      try {
+        const row = db.prepare('SELECT body, source_urls FROM research_notes').get()!;
+        assert.equal(row.body, body);
+        assert.deepEqual(JSON.parse(String(row.source_urls)), sourceUrls);
+      } finally { db.close(); }
+    } finally { await agent.close(); }
+  });
+}
+
+test('research answer cannot cite a paper absent from the actual MCP search result', async (t) => {
+  let turns = 0;
+  const agent = await createResearchAgent({
+    databasePath: fixture(t),
+    search: async () => ({ ...empty, totalResults: 1, papers: [retrievedPaper] }),
+    generate: async () => ++turns === 1
+      ? { content: request('search_papers', { query: 'all:synthetic' }) }
+      : { content: text('Read Paper B at ' + unsupportedPaperUrl) },
+  });
+  try {
+    const answer = await agent.run({ question: 'Find papers.' });
+    assert.equal(answer.status === 'stopped' && answer.code, 'UNSUPPORTED_CITATION');
+    assert.equal(turns, 2);
+  } finally { await agent.close(); }
+});
+
 test('declining proposed note returns correlated denial and creates no database', async (t) => {
   const path = fixture(t); let turns = 0;
   const agent = await createResearchAgent({ databasePath: path,

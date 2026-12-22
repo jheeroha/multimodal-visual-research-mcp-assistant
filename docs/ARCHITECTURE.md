@@ -45,7 +45,11 @@ advertised to the production agent.
 4. A search request is validated and invoked through MCP. The server obtains real
    arXiv records and returns them to the agent. An empty result is successful;
    operational errors are labeled as errors. Retrieved text is untrusted data.
-5. A save request pauses with a proposal ID and the exact validated note. The
+5. Before showing a proposal, the agent checks arXiv paper URLs in the source
+   list and note body against successful search records from that request.
+   Search-based answers use the same check. A matched URL establishes retrieval.
+   Review the summary against the underlying text for factual accuracy.
+   A valid save request pauses with a proposal ID and the exact validated note. The
    browser displays the title, body and source links without silently editing them.
 6. Explicit confirmation calls `POST /api/runs/:id/confirm`. The host verifies the
    owning session, CSRF, proposal ID and exact snapshot before temporarily granting

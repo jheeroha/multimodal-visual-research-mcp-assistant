@@ -8,7 +8,7 @@ below allow reproduction with separate test storage and available provider quota
 | --- | --- |
 | Browser image and question input | Actual Edge file upload and displayed Gemini answer passed. Paste-handler coverage used a synthetic clipboard event; OS clipboard walkthrough remains pending. |
 | Two model-selectable genuine MCP tools | Actual Gemini requested search_papers and save_research_note through the production MCP client/server. |
-| Real sources and grounded research output | Actual arXiv search returned Attention Is All You Need, 1706.03762v7. The proposed summary, saved source URL and final answer were compared with its returned abstract. |
+| Real sources and grounded research output | Actual arXiv search returned Attention Is All You Need, 1706.03762v7. The proposed summary, saved source URL and final answer were compared with its returned abstract. Six later deterministic regressions use genuine MCP and scripted responses to verify arXiv link checks before note approval and for search-based answers. |
 | Live tool activity | HTTP tests verified stream delivery before model completion. Browser checks rendered actual tool names, inputs, outputs/errors and correlated measured durations. Live search measured 452 ms; note save measured 40 ms. |
 | Exact-content write authorization | Independent HTTP/MCP tests reject missing approval, changed content, wrong sessions, invalid Origin/CSRF and repeat confirmation. The live browser used an automated UI-confirm click, not a human review claim. |
 | Actual persistent notes | Independent SQL readback/reopen matched the saved record; the cancelled request was absent. Automated tests also verify process-restart persistence and safe same-request retries. |
@@ -28,7 +28,14 @@ npm run spike:local
 npm run browser:check
 ```
 
-The accepted checkpoint had **45 passing tests**, no failures. The controlled
+The accepted browser checkpoint had **45 passing tests**. After the citation
+correction, TypeScript and all **51 deterministic tests** passed. Tests cover
+unretrieved arXiv links in either note field, a version absent from search
+results, valid links, source-free notes, and an unsupported search-answer link.
+Read-only SQL verifies the permitted saves. The checks link supported arXiv
+abstract, PDF and HTML URLs to a record retrieved in the active request.
+They do not evaluate prose accuracy or require citations in source-free notes.
+No live rerun was made for this change. The controlled
 browser check uses real Edge/HTTP/MCP/SQLite with scripted provider/service
 responses and a temporary database. It makes no Gemini request. The original
 local MCP regression exercised four synthetic MCP operations successfully.

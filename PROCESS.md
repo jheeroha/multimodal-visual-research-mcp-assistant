@@ -40,6 +40,23 @@ background target rather than the application page. Selecting the debugging
 target by `type === 'page'` fixed the runner. The subsequent controlled browser
 workflow passed; the failed records were retained locally rather than relabeled.
 
+### A note cited a paper absent from the search results
+
+During the manual walkthrough, a broad search returned other papers while
+Gemini proposed a note citing the intended paper from outside the retrieved
+results. The maintainer cancelled that note and used a title-scoped query to
+retrieve the intended record. The existing citation assertion was confined
+to an acceptance script. The agent now checks arXiv paper links in the note's
+source list and body against successful results from the same request before
+showing a proposal. Search-based final answers use the same check.
+
+Scripted model responses through genuine MCP confirmed that mismatched links
+and an unretrieved version are rejected before approval or storage, while
+matching citations and source-free notes still save after explicit confirmation.
+The full deterministic suite passed 51 tests, including six citation regressions.
+No new live provider requests were made. Matching a link establishes the source
+was retrieved, while the summary still needs factual review.
+
 ## Verification and remaining limits
 
 The functional checkpoint passed TypeScript checks and 45 automated tests.
