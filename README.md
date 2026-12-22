@@ -84,7 +84,11 @@ Production code never imports the experiment. Tests/scripts explicitly reuse
 its nonsensitive fixtures. Evidence in `results/` and `experiments/phase0/results/`
 is local and ignored, as are secrets, dependencies and SQLite files/sidecars.
 
-## Architecture and trust boundary
+## System Architecture
+
+![Visual Research Assistant system architecture and tool execution flow](docs/architecture.png)
+
+[View in Excalidraw](https://excalidraw.com/#json=Kq06-ShjN4jVucFrnbZam,XvhslNQXKVChhTMWuoedEQ) | [Download the editable diagram](docs/architecture.excalidraw)
 
 The browser sends an image/question to the local HTTP host. The host owns the
 session, conversation and private approval state. Gemini answers or requests a
@@ -105,7 +109,7 @@ Limits: six model turns, four tool requests, 90 seconds of active work and
 30 minutes of inactivity; sessions, retained requests and concurrent operations
 are capped. Restarting loses pending proposals/sessions, not saved notes.
 
-See [architecture and editable Excalidraw diagram](docs/ARCHITECTURE.md).
+See the [architecture walkthrough](docs/ARCHITECTURE.md) for the full request and approval flow.
 
 ## Verification and evidence
 
@@ -154,8 +158,7 @@ provider/arXiv availability vary. Process-restart persistence is tested;
 power-loss durability is not established.
 
 The manual browser walkthrough passed using file upload. OS clipboard paste
-remains unverified. Excalidraw editor import and share-link verification are
-still pending. Optional evaluation is not implemented.
+remains unverified. Optional evaluation is deferred.
 
 See [PROCESS.md](PROCESS.md) for AI assistance and actual corrections, and
 [architecture](docs/ARCHITECTURE.md) for the system walkthrough and editable diagram.

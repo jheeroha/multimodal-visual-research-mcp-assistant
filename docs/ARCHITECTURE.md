@@ -88,15 +88,7 @@ actual operation result, not by the final model sentence.
 
 ## Excalidraw artifact and shareable link
 
-The editable diagram is [architecture.excalidraw](architecture.excalidraw). It
-contains component boxes, trust boundary and numbered data-flow arrows. JSON
-validation is not proof that the editor rendered it correctly.
-
-1. Open Excalidraw and import the local file through its Open/import action.
-2. Check that all labels and arrows are readable and match the final source/API.
-3. Create a shareable view link using the editor's current sharing controls.
-4. Test that link in a signed-out/private browser window before using it in
-   external deliverables. Do not expose keys, personal notes or logs.
-
-**Shareable diagram URL: PENDING — owner import, visual check and sharing required.**
-Do not submit this placeholder or claim the link exists before it has been tested.
+The [selected architecture image](architecture.png) illustrates the request,
+tool-result and approval flows described above. Open the
+[shareable Excalidraw view](https://excalidraw.com/#json=Kq06-ShjN4jVucFrnbZam,XvhslNQXKVChhTMWuoedEQ) or download the
+[editable Excalidraw scene](architecture.excalidraw) to work locally.

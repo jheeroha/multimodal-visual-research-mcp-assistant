@@ -65,8 +65,8 @@ reported 11,815 provider tokens. This is not total development-agent usage.
   read-only SQL matched the receipt and found exactly one saved note. An
   earlier confirmation failed after the maintainer stopped the server before
   clicking. Manual OS clipboard paste remains unverified.
-- The editable Excalidraw file is prepared; editor import/render and share-link
-  access still require verification. Published demonstration/access checks are
-  separate deliverables, not established by passing code tests.
+- The README embeds the selected diagram and links to the Excalidraw share.
+  Signed-out link access and playback of the published demonstration are
+  separate delivery checks.
 
 See [architecture](ARCHITECTURE.md) and [AI assistance/corrections](../PROCESS.md).
