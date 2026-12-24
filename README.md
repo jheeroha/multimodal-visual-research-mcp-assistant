@@ -60,14 +60,22 @@ npm start
 Keep that terminal open; stop with Ctrl+C. Reuse the same database path to retain
 notes across restarts. Do not change it between saving and checking persistence.
 
+For a fresh demo in Windows Git Bash, stop the current server and run:
+
+```bash
+demo_dir=$(mktemp -d) && RESEARCH_NOTES_DB="$(cygpath -w "$demo_dir")/notes.sqlite" npm start
+```
+
 ## Use the application
 
 1. Choose a PNG/JPEG image or paste a copied image (up to 3 MiB), then enter a
    question. Text-only research questions also work.
 2. Ask for related papers. Inspect the live activity panel for `search_papers`
    inputs/results and open returned sources. These are abstracts, not full-paper reviews.
-3. Ask to prepare a note. Review its displayed title, body and sources.
-   **Confirm this exact note** permits that write; **Cancel note** saves nothing.
+3. To save a note based on a search, request the search and note proposal together.
+   For example, “Find arXiv paper `id:1706.03762`. Use the retrieved abstract and
+   URL to propose a short note for review.” Review its displayed title, body and
+   sources. **Confirm save** permits that exact write. **Cancel note** saves nothing.
 4. A successful `save_research_note` result shows a committed record ID. A proposal
    or model statement alone is not proof of persistence.
 

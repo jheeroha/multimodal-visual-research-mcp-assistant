@@ -57,6 +57,21 @@ The full deterministic suite passed 51 tests, including six citation regressions
 No new live provider requests were made. Matching a link establishes the source
 was retrieved, while the summary still needs factual review.
 
+### The browser showed Markdown markers and note approvals in chat
+
+The browser originally rendered the whole assistant reply as plain text. A live
+reply exposed formatting markers. The browser now renders common headings,
+lists, bold text, code and links using DOM elements. Model-supplied HTML stays
+inert. The controlled Edge check verifies the formatting and safe link handling.
+
+During demo practice, Gemini sometimes asked for permission in chat after a
+successful search instead of requesting a note proposal through MCP. The review
+panel requires a structured proposal, so those replies presented no save or
+cancel buttons. The agent instructions now say to request the proposal once the
+note is ready, and to leave confirmation to the app. A later live walkthrough
+returned the intended paper and showed a save receipt after the maintainer
+confirmed. Model tool choices can still vary with the request.
+
 ## Verification and remaining limits
 
 The functional checkpoint passed TypeScript checks and 45 automated tests.

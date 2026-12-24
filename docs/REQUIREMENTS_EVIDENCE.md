@@ -70,3 +70,16 @@ reported 11,815 provider tokens. This is not total development-agent usage.
   separate delivery checks.
 
 See [architecture](ARCHITECTURE.md) and [AI assistance/corrections](../PROCESS.md).
+
+## Demo rehearsal observations
+
+| Observed issue | What the evidence showed |
+| --- | --- |
+| Gemini key absent at startup | The launch needed to load the saved key. Windows `npm start` now uses the local key file when the environment variable is unset. Git Bash startup was tested with a dummy key and separate storage. |
+| Gemini HTTP 503 and HTTP 402 | The maintainer observed separate provider failures. Gemini reported service unavailability and later payment required. The browser originally grouped these as `HTTP_ERROR`. Live activity now displays the numeric status. A scripted HTTP 403 verified the display without exposing the raw provider error. |
+| Broad arXiv search, timeouts and tool limit | An unscoped title search returned other papers. Later arXiv calls hit the 10-second fetch deadline, and one run exhausted its four-tool budget. The trace does not establish why arXiv was slow. A later paper-ID search returned the intended record. |
+| Plain-text note approval | A model reply asked for approval in chat without opening the host review panel. The note instructions now ask for a structured proposal. A later owner-run search returned the intended paper, and the owner reported a save receipt after confirmation. That rehearsal receipt was not independently checked against SQLite. |
+
+Controlled Edge checks verified browser formatting, real MCP and SQLite save and
+cancel, and the numeric provider status display with scripted model responses.
+Historical live and scripted evidence remain distinct.

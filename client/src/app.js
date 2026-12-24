@@ -64,6 +64,68 @@ function format(value) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
+function appendAnswerText(element, text) {
+  const inline = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\[([^\]\n]+)\]\(([^\s)]+)\)/g;
+  let offset = 0;
+  for (const match of text.matchAll(inline)) {
+    element.append(text.slice(offset, match.index));
+    const [literal, code, bold, label, url] = match;
+    if (label !== undefined) {
+      element.append(safeLink(url, label) ?? literal);
+    } else {
+      const span = document.createElement(code !== undefined ? 'code' : 'strong');
+      span.textContent = code ?? bold;
+      element.append(span);
+    }
+    offset = match.index + literal.length;
+  }
+  element.append(text.slice(offset));
+}
+
+function renderAnswer(text) {
+  answer.replaceChildren();
+  let paragraph;
+  let list;
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const heading = /^\s{0,3}#{1,6}\s+(.+)$/.exec(line);
+    const item = /^\s{0,3}([-+*]|\d+\.)\s+(.+)$/.exec(line);
+    const fence = /^\s{0,3}```/.test(line);
+    if (heading || item || !line.trim() || fence) paragraph = undefined;
+    if (!item) list = undefined;
+
+    if (fence) {
+      const code = document.createElement('pre');
+      const content = [];
+      while (++index < lines.length && !/^\s{0,3}```\s*$/.test(lines[index])) content.push(lines[index]);
+      code.textContent = content.join('\n');
+      answer.append(code);
+    } else if (heading) {
+      const title = document.createElement('h3');
+      appendAnswerText(title, heading[1]);
+      answer.append(title);
+    } else if (item) {
+      const tag = /\d/.test(item[1]) ? 'ol' : 'ul';
+      if (list?.localName !== tag) {
+        list = document.createElement(tag);
+        if (tag === 'ol') list.start = Number.parseInt(item[1], 10);
+        answer.append(list);
+      }
+      const entry = document.createElement('li');
+      appendAnswerText(entry, item[2]);
+      list.append(entry);
+    } else if (line.trim()) {
+      if (paragraph) paragraph.append('\n');
+      else {
+        paragraph = document.createElement('p');
+        answer.append(paragraph);
+      }
+      appendAnswerText(paragraph, line);
+    }
+  }
+}
+
 function addTraceNotice(message, kind = '') {
   byId('trace-placeholder').hidden = true;
   const item = document.createElement('li');
@@ -183,8 +245,10 @@ function handleEvent(event) {
     if (event.approved) { pending = undefined; notePanel.hidden = true; }
   }
   if (event.event === 'model_error') {
-    rateLimited ||= event.httpStatus === 429;
-    addTraceNotice(event.httpStatus === 429 ? 'Provider returned HTTP 429. No automatic retry.' : `Model request error: ${event.category || 'unavailable'}`, 'error');
+    const { httpStatus, category } = event;
+    rateLimited ||= httpStatus === 429;
+    const reason = Number.isInteger(httpStatus) ? `Gemini returned HTTP ${httpStatus}` : category || 'unavailable';
+    addTraceNotice(httpStatus === 429 ? 'Provider returned HTTP 429. No automatic retry.' : `Model request error: ${reason}.`, 'error');
   }
   if (event.event !== 'run_result') return;
   runId = event.runId || runId;
@@ -194,7 +258,7 @@ function handleEvent(event) {
   notePanel.hidden = true;
   if (result.status === 'answer') {
     byId('answer-placeholder').hidden = true;
-    answer.textContent = result.text;
+    renderAnswer(result.text);
     setStatus('Response complete.', 'success');
   } else {
     rateLimited ||= result.code === 'RATE_LIMITED';

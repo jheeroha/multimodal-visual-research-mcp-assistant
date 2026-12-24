@@ -59,6 +59,13 @@ textarea:focus { outline: 2px solid #489c891c; border-color: var(--teal); }
 .status.success { color: var(--teal); }
 .answer-panel { grid-column: 1; }
 .answer { font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer > * { margin: 0 0 0.8em; }
+.answer > :last-child { margin-bottom: 0; }
+.answer h3 { font-size: 1.1em; }
+.answer :is(ul, ol) { padding-inline-start: 1.6em; }
+.answer :is(code, pre) { background: #f0f5f1; border-radius: 4px; }
+.answer code { padding: 0.1em 0.3em; }
+.answer pre { padding: 0.65em; white-space: pre-wrap; }
 .empty-state { color: #819086; font-size: 12px; line-height: 1.8; margin: 0; }
 .activity-panel { grid-column: 2; position: sticky; top: 22px; max-height: calc(100vh - 44px); overflow-y: auto; }
 .activity-heading { gap: 8px; margin-bottom: 14px; }

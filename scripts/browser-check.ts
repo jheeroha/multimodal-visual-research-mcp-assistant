@@ -24,13 +24,27 @@ const fakeGenerate: Generate = async ({ contents, systemInstruction, signal }) =
   if (response) return { content: { role: 'model', parts: [{ text: response.saved ? 'Saved the confirmed test note.' : response.error ? 'Search service failed.' : (response.papers as unknown[])?.length ? 'Synthetic paper retrieved.' : 'No matching papers.' }] } };
   const q = contents[0]!.parts![0]!.text!;
   if (q === 'rate limit') throw Object.assign(new Error('Synthetic rate limit'), { status: 429 });
+  if (q === 'provider forbidden') throw Object.assign(new Error('Synthetic provider detail'), { status: 403 });
   if (q.startsWith('search')) return { content: { role: 'model', parts: [{ functionCall: { name: 'search_papers', id: 'browser-search', args: { query: q } } }] } };
   if (q.startsWith('note')) return { content: { role: 'model', parts: [{ functionCall: { name: 'save_research_note', id: 'browser-note', args: {
     requestId: systemInstruction.match(/requestId ([0-9a-f-]{36})/)![1], title: 'Synthetic browser note', body: '<script>window.__xss=1</script>', sourceUrls: [],
   } } }] } };
   if (q === 'stall') await new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true }));
   assert.ok(contents[0]!.parts!.some((part) => part.inlineData?.mimeType === 'image/png'));
-  return { content: { role: 'model', parts: [{ text: 'LAB-742' }] } };
+  const text = [
+    '## Sample identifier',
+    '',
+    '- **Label:** `LAB-742`',
+    '- <em>Literal model text</em>',
+    '',
+    '3. [Safe reference](https://example.com/fixture)',
+    '4. [Blocked reference](javascript:example)',
+    '',
+    '```',
+    '**Code stays literal**',
+    '```',
+  ].join('\n');
+  return { content: { role: 'model', parts: [{ text }] } };
 };
 const app = live ? undefined : createWebApp({ databasePath, generate: fakeGenerate, search: async (input) => {
   const q = (input as { query: string }).query;
@@ -117,6 +131,16 @@ try {
   await ask(live ? 'Read the sample identifier in this image. Reply only with that identifier. No tool is needed.' : 'image check');
   await wait("document.getElementById('answer').textContent.includes('LAB-742') && !document.body.classList.contains('is-working')");
   checks.push('real file upload, question and displayed answer');
+  if (!live) {
+    assert.equal(await evaluate("document.querySelector('#answer h3')?.textContent"), 'Sample identifier');
+    assert.equal(await evaluate("document.querySelector('#answer ul li strong')?.textContent"), 'Label:');
+    assert.equal(await evaluate("document.querySelector('#answer code')?.textContent"), 'LAB-742');
+    assert.equal(await evaluate("document.querySelector('#answer ol')?.start"), 3);
+    assert.equal(await evaluate("document.querySelector('#answer pre')?.textContent"), '**Code stays literal**');
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#answer a'), a => a.href)"), ['https://example.com/fixture']);
+    assert.equal(await evaluate("document.querySelector('#answer em') === null && document.getElementById('answer').textContent.includes('<em>Literal model text</em>')"), true);
+    checks.push('formatted assistant reply with inert HTML and HTTPS-only links');
+  }
   await evaluate("document.getElementById('remove-image').click();const d=new DataTransfer();d.items.add(window.__fixtureFile);document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d}));true");
   await wait("!document.getElementById('image-preview').hidden && !document.getElementById('submit-question').disabled");
   checks.push('browser paste-handler via synthetic clipboard event');
@@ -140,9 +164,15 @@ try {
   await wait("document.getElementById('note-review').hidden && !document.getElementById('submit-question').disabled");
   checks.push('explicit UI cancellation restores usable form');
   if (!live) {
-    for (const q of ['search empty', 'search failure', 'rate limit']) {
+    for (const q of ['search empty', 'search failure', 'provider forbidden', 'rate limit']) {
       await ask(q); await wait("!document.body.classList.contains('is-working') && !document.getElementById('submit-question').disabled");
       if (q === 'rate limit') assert.match(await evaluate("document.getElementById('status').textContent"), /rate limit|wait/i);
+      if (q === 'provider forbidden') {
+        const activity = await evaluate("document.getElementById('trace').textContent");
+        assert.match(activity, /Gemini returned HTTP 403/);
+        assert.doesNotMatch(activity, /Synthetic provider detail/);
+        checks.push('provider HTTP status is visible without exposing the raw error');
+      }
     }
     assert.equal(await evaluate('window.__xss'), undefined);
     const reader = new DatabaseSync(databasePath, { readOnly: true });
