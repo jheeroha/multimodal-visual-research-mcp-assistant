@@ -8,16 +8,28 @@ tool inputs, outputs/errors, measured durations, source links and save receipts.
 ## Run locally
 
 Verified on Windows with Node **24.16.0** and npm **12.2.3**. Native TypeScript
-execution and SQLite are used; there is no separate frontend build. Run at root:
+execution and SQLite are used; the browser assets need no build step. Install
+dependencies from the project root:
 
 ```text
 npm ci --ignore-scripts
-npm run check
-npm test
 ```
 
-Configure `GEMINI_API_KEY` privately in the same terminal that starts the app.
-This Windows PowerShell prompt hides the key and keeps its value out of history:
+Start the app from the project root in Git Bash or PowerShell:
+
+```bash
+npm start
+```
+
+On Windows, the app reads `GEMINI_API_KEY` from
+`%LOCALAPPDATA%/VisualResearchAssistant/gemini.env` when the environment variable
+is unset or empty. Set up the file once outside the repository with a line in
+the form `GEMINI_API_KEY=your_key_here`, replacing the placeholder privately.
+Check that the file is named `gemini.env` rather than `gemini.env.txt`. A nonempty
+environment variable takes precedence. If Git Bash still has an old key, run
+`unset GEMINI_API_KEY` before `npm start` to use the saved file.
+
+For one PowerShell session, you can skip the file and use this hidden prompt:
 
 ```powershell
 $privateKey = Read-Host 'Gemini API key' -AsSecureString
@@ -27,8 +39,10 @@ npm start
 ```
 
 Open the **exact URL printed by the server**, normally `http://127.0.0.1:3000`.
-`localhost` is intentionally a different host. Without a key, the page loads but
-questions are disabled. Restart after changing terminal configuration. The
+`localhost` is intentionally a different host. Look for `Gemini configured` in
+the startup output. If it says `Gemini key absent`, check the saved file path or
+the environment variable, then restart. The page can load without a key, with
+questions disabled. The
 model is `gemini-3.5-flash-lite`; existing provider access/quota is required.
 Credentials stay in the backend and must never be committed or pasted into chat.
 Questions/images are sent to Gemini; use nonsensitive demo material.
